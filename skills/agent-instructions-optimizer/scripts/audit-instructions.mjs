@@ -21,7 +21,7 @@ const HELP = `指令文件审计（${VERSION}）
   node audit-instructions.mjs                 # 自动发现本机用户级指令文件
 
 选项：
-  --scope user|project|auto   默认 user；项目级审计显式传 project
+  --scope user|project|auto   默认 user；project 仅只读参考，本技能不改写项目文件
   --json                      只输出 JSON；诊断走 stderr
   --strict                    命中 high 时退出码 2
   --check-paths               检查本地路径（默认开启；--no-check-paths 关闭）

@@ -24,7 +24,7 @@
   - 6 维评分：Commands/Workflows（20）、Architecture Clarity（20）、Non-Obvious Patterns（15）、Conciseness（15）、Currency（15）、Actionability（15）。
   - 常见问题：失效命令、缺失依赖、过时架构、缺环境变量、坏测试命令、未记录 gotcha。
   - 全局默认放 `~/.claude/CLAUDE.md`，个人本地覆盖用 `CLAUDE.local.md`。
-- 不照搬：它偏项目级「补全」（加命令/架构/模板），本技能偏用户级「删/迁/适配」。
+- 不照搬：它偏项目级「补全」（加命令/架构/模板），本技能偏用户级「删/改写/建议迁移」。
 
 ### 1.2 wrsmith108/claude-md-optimizer
 
@@ -133,6 +133,7 @@
 - **不建议把中文改英文**：geuneda 用 token 效率建议；语言是用户偏好，不能为省 token 擅自改。
 - **不把行数/分数当质量判决**：不同来源口径冲突；预算只作 info 提示。
 - **不做项目级架构生成**：aspens 的 import graph/scoped skills 适合项目级，不是用户级主场景。
+- **不写项目级文件**：项目级 `MOVE` 只输出迁移建议；本技能只改写用户级文件。
 
 ---
 

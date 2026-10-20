@@ -35,7 +35,7 @@
 ```
 这条规则在当前目标 Agent 的文件里，是否仍然需要？
 ├─ 换一个全新无关项目还需要吗？
-│  ├─ 不需要 → MOVE（项目级）或 DELETE（一次性任务细节）
+│  ├─ 不需要 → MOVE 建议（项目级）或 DELETE（一次性任务细节）
 │  └─ 需要 ↓
 ├─ 用 Glob/Grep/Read 约 10 秒内能从项目里找到吗？
 │  ├─ 能 → DELETE，或换成一行指针（项目入口 / skill / docs）
@@ -66,10 +66,10 @@
 
 | 类型 | 例子 | 验证方式 | 典型处置 |
 |---|---|---|---|
-| PATH | 「代码在 `src/api/`」 | Glob/Read 路径是否存在；git 历史找重命名 | 失效 → REWRITE/DELETE；项目路径 → MOVE |
+| PATH | 「代码在 `src/api/`」 | Glob/Read 路径是否存在；git 历史找重命名 | 失效 → REWRITE/DELETE；项目路径 → MOVE 建议 |
 | SCRIPT | 「跑 `pnpm test:unit`」 | 查 `package.json` scripts / Makefile / CI；不执行脚本 | 失效 → REWRITE/DELETE |
 | SYMBOL | 「入口是 `createApp()`」 | Grep 定义；git 历史找重命名 | 失效 → REWRITE/DELETE |
-| DEP | 「用 pnpm / React 19」 | lockfile / `packageManager` / manifest | 冲突 → ASK/裁决；项目级 → MOVE |
+| DEP | 「用 pnpm / React 19」 | lockfile / `packageManager` / manifest | 冲突 → ASK/裁决；项目级 → MOVE 建议 |
 | FACT | 「部署在 Vercel / API 是 REST」 | 找可观察代理（配置文件、路由、schema） | 无法验证 → 标未核实；易变 → REWRITE |
 | OWNER | 「找 @maria 看 billing」 | CODEOWNERS / git shortlog | 过时 → ASK/REWRITE |
 | CONVENTION | 「所有 API 走 apiClient」 | 抽样 3–5 个文件；给反例 | 多数不符合 → REWRITE/ASK |
@@ -96,7 +96,7 @@
 **判据**：
 
 - 换一个全新无关项目还需要 → 全局候选。
-- 只对某个仓库/团队成立 → 项目级。
+- 只对某个仓库/团队成立 → 标 MOVE 建议（项目级；本技能不写项目文件）。
 - 只对这台机器成立（路径、代理端口、已安装 CLI、登录状态）→ 机器专属；可以留在用户级，但必须标注，并优先写成检查命令。
 - 属于 Agent 的系统提示/工具描述/权限模型 → Agent 系统，不重复写。
 - 只对本次任务成立 → 留在对话，不写文件。
@@ -228,21 +228,25 @@
 |---|---|---|
 | `KEEP` | 五问全过，保留 | 可做最小格式/排序调整；不新增内容 |
 | `REWRITE` | 有价值但含糊/过时/纯否定/过长 | 给 before/after；新文本必须改变触发条件或动作 |
-| `MOVE` | 不属于当前文件/scope | 写明目的地 + 逐字提取；零信息损失 |
+| `MOVE` | 不属于当前文件/scope | 写明目的地 + 逐字提取；零信息损失。用户级目标可写；项目级/机制类目标只建议，不写盘 |
 | `MERGE` | 同 Agent 内重复/近重复 | 选 canonical 文本，删副本；跨 Agent 不强制合并 |
 | `DELETE` | 通用/系统重复/可发现/失效/一次性 | 给维度 + 证据；偏好不能走 DELETE，只能 ASK |
 | `ASK` | 无法判定：偏好、高影响模糊、合理差异 vs 漏同步 | 给选项和推荐；不得静默删除 |
 
 **MOVE 目的地枚举**：
 
-1. 项目 `AGENTS.md`
-2. 项目 `CLAUDE.md`
-3. skill（多步流程/领域知识）
-4. hook / permission / sandbox（必须强制执行）
-5. 宿主配置（模型/权限/MCP；只提示，不直接改）
-6. 对应 Agent 的专属文件/段落（错配回迁）
+可写（用户级）：
 
-**MOVE 零信息损失**：逐字提取，不摘要；校验目标文件行数/链接；原文件用指针替换（带触发条件）。
+1. 用户级规则文件（如 `~/.claude/rules`）或用户 skill/doc（多步流程/领域知识）
+2. 对应 Agent 的专属用户级文件/段落（错配回迁）
+
+只建议、不写盘：
+
+3. 项目 `AGENTS.md` / 项目 `CLAUDE.md`
+4. hook / permission / sandbox（必须强制执行）
+5. 宿主配置（模型/权限/MCP）
+
+**MOVE 零信息损失**：逐字提取，不摘要。可写目标：校验目标文件行数/链接，原文件用指针替换（带触发条件）。只建议目标：输出逐字迁移块 + 目标建议，不写项目文件/配置，也不删用户级原文，直到用户确认项目侧已落地。
 
 ---
 
@@ -264,7 +268,7 @@
 
 不同来源口径差异很大，**不要写成硬标准**：
 
-| 来源 | 用户级 | 项目级 | 备注 |
+| 来源 | 用户级 | 项目级（仅背景） | 备注 |
 |---|---|---|---|
 | Anthropic / 官方 `claude-md-improver` | — | < 200 行 | 项目级建议 |
 | AgentLint | 60–120 行甜点区 | — | 社区经验值，不是官方限制 |
@@ -297,7 +301,7 @@
 - 通用编程建议、人格/角色提示。
 - 该 Agent 系统提示/工具/hooks 已覆盖的同强度规则。
 - 项目可发现的事实（框架、命令、目录、schema）。
-- 项目专属事实（应 MOVE）。
+- 项目专属事实（应标 MOVE 建议）。
 - linter/formatter 已有规则、README 复制、逐文件目录树、详细 API 文档。
 - 失效路径/命令/版本/URL；一次性事故。
 - 密钥/客户数据。
