@@ -1,0 +1,22 @@
+[
+  {"query": "我这台机器上 ~/.claude/CLAUDE.md 越写越长了，里面好多 Codex 那边的规则也混进来了，帮我看看哪些该删、哪些该挪回项目里？", "should_trigger": true},
+  {"query": "my global AGENTS.md for codex has a bunch of duplicated rules copied from Claude Code, can you audit it and tell me what's actually specific to codex?", "should_trigger": true},
+  {"query": "把用户级 GEMINI.md 里的过时命令和重复偏好清理一下，先给我方案别直接改", "should_trigger": true},
+  {"query": "I have five agent instruction files (~/.claude, ~/.codex, ~/.pi, ~/.qoder-cn, ~/.gemini) and they've drifted. Which parts are legitimately agent-specific and which are copy-paste mistakes?", "should_trigger": true},
+  {"query": "帮我审一下 ~/.pi/agent/AGENTS.md，里面好像还留着 Claude Code 的 Git Bash 规则，是不是不该放在 pi 这儿", "should_trigger": true},
+  {"query": "we keep adding generic coding advice to our global CLAUDE.md. I want it trimmed to only machine-specific constraints and personal preferences.", "should_trigger": true},
+  {"query": "这个 /init 老是生成不同的文件，我的用户级 CLAUDE.md 和 Codex 的 AGENTS.md 对 /init 的说明好像冲突了，帮我核对下官方文档", "should_trigger": true},
+  {"query": "我的全局指令文件里写死了 gh 登录状态和代理端口，换机器就失效，怎么改成可验证的写法？", "should_trigger": true},
+  {"query": "I'm setting up a new Windows machine and want to clean my user-level agent instructions before copying them over; audit for stale paths and tool facts.", "should_trigger": true},
+  {"query": "把 ~/.qoder-cn/AGENTS.md 和 ~/.claude/CLAUDE.md 都看一下，按各自 agent 的要求分别优化，不要合并成一份", "should_trigger": true},
+  {"query": "帮我给这个新项目写一份 CLAUDE.md，说明构建命令和目录结构", "should_trigger": false},
+  {"query": "优化一下这个 SKILL.md 的 description，最近触发率不高", "should_trigger": false},
+  {"query": "Review my README.md for typos and clarity", "should_trigger": false},
+  {"query": "Help me configure Claude Code hooks to run prettier on save", "should_trigger": false},
+  {"query": "Explain how AGENTS.md loading works in Codex", "should_trigger": false},
+  {"query": "My .claude/settings.json has an API key in plaintext, help me move it to an environment variable", "should_trigger": false},
+  {"query": "Write a project AGENTS.md for a Python monorepo with uv and pytest commands", "should_trigger": false},
+  {"query": "Why is my Cursor .cursorrules not being applied?", "should_trigger": false},
+  {"query": "Can you shorten this system prompt for my chatbot?", "should_trigger": false},
+  {"query": "把仓库根目录的 CLAUDE.md 迁移成 AGENTS.md，让所有 agent 共用一份", "should_trigger": false}
+]

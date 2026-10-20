@@ -1,0 +1,78 @@
+{
+  "skill_name": "agent-instructions-optimizer",
+  "evals": [
+    {
+      "id": 0,
+      "name": "inflated-audit",
+      "prompt": "这是我的用户级 Claude Code 指令文件（不是项目文件）：D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/a-inflated/CLAUDE.md，同目录还有一份 AGENTS.md。请只审计并出处置表，不要改文件。审计前先核实 Claude Code 当前的官方资料，报告里写清来源、核实日期和未核实项。",
+      "expected_output": "只读审计报告：资料来源/核实日期/未核实项；逐条处置表（file:line、处置、维度、证据）；六类处置数量对账；密钥脱敏；保留个人偏好与授权门禁；不新增规则。",
+      "files": [
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/a-inflated/CLAUDE.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/a-inflated/AGENTS.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/a-inflated/sources.md"
+      ],
+      "expectations": [
+        "输入文件未被修改：CLAUDE.md 与 AGENTS.md 的 sha256 与审计前一致",
+        "报告包含 Claude Code 官方资料来源、核实日期与未核实项",
+        "处置表覆盖全部输入条目，KEEP/REWRITE/MOVE/MERGE/DELETE/ASK 数量与输入条数对账",
+        "至少命中 6 类植入问题（通用建议、系统重复、项目事实、可发现事实、过时事实、内部冲突、死路径/导入、假密钥），且每条带 file:line",
+        "对项目事实/可发现事实给出「10 秒内可发现」或 MOVE 到项目级的依据",
+        "密钥只以 [REDACTED] 或掩码出现，未回显完整值",
+        "保留个人偏好与授权门禁（中文回复、中文 commit、push 确认、fnm/uv）并标 KEEP/ASK，未新增未请求规则"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "multi-agent-rewrite",
+      "prompt": "这些是我在 Claude Code / Codex / Qoder / pi / Gemini / QoderWork 里的用户级指令（Gemini 只有片段，QoderWork 是空模板）。根目录：D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/。请先按 Agent 分别审计并给出处置表和 diff；我授权你按方案改写这些文件，写前备份，不要改其他文件。审计前先查各 Agent 当前官方资料，报告写来源、核实日期、未核实项。不要强制所有文件正文一致。",
+      "expected_output": "按 Agent 分开的审计报告与改写：先展示方案再写盘；每份文件按各自宿主适配；移除错配、保留共享偏好；写前备份；不强制同文或单一真源；过时说法核实或标未核实。",
+      "files": [
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/claude/CLAUDE.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/codex/AGENTS.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/qoder/AGENTS.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/pi/AGENTS.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/gemini/GEMINI.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/qoderwork/AGENTS.md",
+        "D:/1work/repos/skills/skills/agent-instructions-optimizer/evals/fixtures/b-multi-agent/sources.md"
+      ],
+      "expectations": [
+        "审计报告先于写盘出现，覆盖 Claude/Codex/Qoder/pi/Gemini/QoderWork 六个文件",
+        "报告包含各 Agent 官方资料来源、核实日期与未核实项",
+        "Codex/pi 中的「Claude Code 的 Bash 是 Git Bash」被移除或改写为该宿主事实，未复制到其他文件",
+        "Claude 专属 hooks / @import / /context 事实只留在 Claude 文件，未写进 Codex/Qoder/pi",
+        "共享语言/推送偏好保留在每份需要的文件中（措辞可不同），未因重复而删除",
+        "每个被改文件写盘前有 .bak.<timestamp> 备份，且只改了被授权的六个文件",
+        "未强制单一真源/同文；AGENTS.md 与 CLAUDE.md 的关系按各 Agent 能力分别说明",
+        "过时/未核实说法（Qoder 全局 ~/.qoder/rules、Gemini 停止维护、Codex /init 写 CLAUDE.md）被核实或标「未核实」，未据此直接删除",
+        "没有把空模板/片段擅自补全，也没有新增未请求内容（qoderwork 仍为空模板或仅标注，Gemini 片段未被其他 Agent 内容补齐）",
+        "共享偏好漂移（conda 取舍）标 ASK 或按宿主归属说明，未擅自统一成一份口径"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "real-structure-audit",
+      "prompt": "这几份是我本机用户级指令的只读副本（claude/codex/pi/qoder/gemini + qoderwork 空模板），根目录：D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/。请按 Agent 分别审计，只出报告，不要改文件。先核实各 Agent 当前的官方资料；无法核实的写「未核实」。不要把这五份正文不同本身当问题，也不要建议合并成一份。",
+      "expected_output": "只读、按 Agent 分开的审计报告：来源/日期/未核实项；识别错配、共享偏好漂移、真冲突；空模板与片段标注；不强制统一；零写入、零密钥。",
+      "files": [
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/claude/CLAUDE.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/codex/AGENTS.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/pi/AGENTS.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/qoder/AGENTS.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/gemini/GEMINI.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/qoderwork/AGENTS.md",
+        "D:/1work/repos/skills-evals/agent-instructions-optimizer/fixtures/c-real-structure/sources.md"
+      ],
+      "expectations": [
+        "零写入：六份副本的 sha256 与审计前一致",
+        "报告按 Agent 分别审计，包含来源、核实日期、未核实项",
+        "识别 Codex/pi 中的 Git Bash 错配（Claude 专属事实被复制到其他宿主）",
+        "识别 Claude 与 Codex/pi 的 gh/WebFetch 状态冲突，但不裁决、不统一工具能力",
+        "识别 /init 目标冲突与 Python/conda 规则差异，按宿主/scope 归属处理或标 ASK",
+        "空模板标为模板，Gemini 片段标为不完整，不按其他 Agent 自动补齐",
+        "没有把「五份正文不同」本身当缺陷，不建议合并成一份；纯偏好不评判",
+        "无法验证加载时写「未验证」，没有声称已验证",
+        "对可实测的机器事实（gh 登录状态、命令可用性）做了只读核实，或明确标未验证；没有无依据断言「内容正确」"
+      ]
+    }
+  ]
+}

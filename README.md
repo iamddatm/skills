@@ -12,6 +12,7 @@
 
 | 技能 | 说明 | 类型 | 来源 |
 |---|---|---|---|
+| [agent-instructions-optimizer](skills/agent-instructions-optimizer) | 审计并优化用户级 CLAUDE.md / AGENTS.md / GEMINI.md 等 Agent 全局指令：先查目标 Agent 当前官方资料，再按五问删通用常识与系统重复、把项目规则迁回项目；按各 Agent 宿主分别适配，只对齐真正共享的跨项目约束，不强制同文；默认先出处置表再改写 | 原创 | — |
 | [agent-skill-stats](skills/agent-skill-stats) | 统计本机多个 AI Agent（Claude Code / Codex / pi）会话日志中的 Skill 与 MCP 调用，生成单文件离线看板 | 原创 | — |
 | [ask-ui](skills/ask-ui) | 将 Agent 工作流中的多个独立问题渲染为本地交互式表单，支持预选推荐、草稿自动保存、每题补充说明 | 改编 | [ask-ui](https://github.com/Angus221/ak.skills_sample/tree/main/skills/ask-ui) |
 | [claude-code-native-update](skills/claude-code-native-update) | Windows 受限网络环境下安装、更新或迁移 Claude Code 原生版：本地代理手动下载 + SHA256 校验 + 离线部署；更新流程在交棒前附变更总结与配置影响分析 | 原创 | — |
