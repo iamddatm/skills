@@ -100,12 +100,14 @@ The CLI generates `sessionId` and `roundNumber` when omitted. Reuse `sessionId` 
     {
       "questionId": "q001",
       "selectedOptionIds": ["dashboard"],
-      "text": "仪表盘需要支持自定义布局。"
+      "text": "仪表盘需要支持自定义布局。",
+      "supplementaryText": "希望首页优先展示今天的任务。"
     },
     {
       "questionId": "q003",
       "selectedOptionIds": [],
-      "text": "每天使用至少两次。"
+      "text": "每天使用至少两次。",
+      "supplementaryText": ""
     }
   ]
 }
@@ -117,7 +119,9 @@ The CLI generates `sessionId` and `roundNumber` when omitted. Reuse `sessionId` 
 
 - 文本题：`text` 就是答案本身，参与 `required` / `maxLength` 校验；
 - 选择题且选中 `__other__`：`text` 是自定义答案，计为一个选择；
-- 选择题且未选中 `__other__`：`text` 是补充说明，不参与校验，不影响 required / 选项目数约束。
+- 选择题且未选中 `__other__`：`text` 不参与校验，不影响 required / 选项目数约束。
+
+**`supplementaryText` 字段**：与主答案分离的可选补充说明，所有题型都有，界面上以可展开输入呈现，上限 2000 字符。它不改变已选答案，也不参与 required / 选项目数校验。
 
 ### Other option
 
@@ -128,9 +132,12 @@ with the reserved id `__other__`. The custom answer text goes into `text`:
 {
   "questionId": "q002",
   "selectedOptionIds": ["__other__"],
-  "text": "桌面通知"
+  "text": "桌面通知",
+  "supplementaryText": "仅在工作日提醒。"
 }
 ```
+
+选择题未选中 `__other__` 时没有“其他答案”，补充背景请写入 `supplementaryText`。
 
 `__other__` is invalid when `allowOther` is false.
 

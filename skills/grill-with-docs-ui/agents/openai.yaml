@@ -1,0 +1,5 @@
+interface:
+  display_name: "Grill with Docs (UI)"
+  short_description: "Grill a design through Ask UI forms and write its docs"
+policy:
+  allow_implicit_invocation: false

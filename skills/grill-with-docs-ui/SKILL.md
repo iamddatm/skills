@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Run a grill-with-docs session in form mode: question generation and reasoning follow grilling, docs follow domain-modeling, and each round's questions are asked through an ask-ui local form. This skill defines only the coordination between the three.
 
-**REQUIRED SUB-SKILLS:** grilling (design tree and frontier rounds), domain-modeling (CONTEXT.md glossary and ADRs), ask-ui (form rendering and session persistence).
+**REQUIRED SUB-SKILLS:** grilling (design tree and frontier rounds), domain-modeling (CONTEXT.md glossary and ADRs), ask-ui (form rendering and session persistence). Load grilling and domain-modeling as two separate Skill tool calls — never one call carrying both names.
 
 If grilling or domain-modeling is missing, do not start this session. If ask-ui is missing or cannot start, degrade to plain text per Fallback below — the session itself continues.
 
@@ -46,7 +46,8 @@ Additional rules:
 
 - `selectedOptionIds` → the decision is settled; the frontier advances and unblocks downstream questions.
 - `__other__` / `text` semantics follow schema.md; for `text` questions, `text` is the answer.
-- Choice-question `text` without `__other__` is supplementary; when it conflicts with the selected options → `text` wins: carry the corrected reading into the design tree and confirm it in the next round.
+- `supplementaryText` is the user's optional supplement on any question; when it conflicts with the selected options → it wins: carry the corrected reading into the design tree and confirm it in the next round.
+- Choice-question `text` without `__other__` carries no meaning under the current schema — treat `supplementaryText` as the supplement.
 - An answer that conflicts with existing glossary terms → challenge it immediately, per domain-modeling.
 
 ## Docs as you go

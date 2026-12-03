@@ -1,6 +1,6 @@
 ---
 name: ask-ui
-description: '将 Agent 工作流中的两个及以上独立问题渲染为本地交互式表单，预选推荐答案，将回答保存为可移植 JSON，并将提交结果直接返回给等待中的 Agent 命令。适用于 grilling、brainstorming、需求澄清、配置、规划或任何需要一次性提出多个问题的场景。也可在活跃 Ask UI 轮次中用户说"已提交"、"提交好了"或"答完了"时使用手动恢复路径。'
+description: '将 Agent 工作流中的独立问题渲染为本地交互式表单，预选推荐答案、允许逐题补充说明，将回答保存为可移植 JSON，并将提交结果直接返回给等待中的 Agent 命令。适用于 grilling、grill-me、grill-with-docs、brainstorming、需求澄清、配置、规划或任何需要用户确认、批量提问的场景；一轮超过两个问题时显式使用。也可在活跃 Ask UI 轮次中用户说"已提交"、"提交好了"或"答完了"时使用手动恢复路径。'
 ---
 
 # Ask UI
@@ -10,6 +10,8 @@ description: '将 Agent 工作流中的两个及以上独立问题渲染为本�
 ## 判断是否使用 UI
 
 当前轮次包含至少两个用户现在可以回答的独立问题时，使用 UI。有依赖关系的问题留到后续轮次。只有一个问题时直接在对话中提问。
+
+一轮超过两个问题时，`grill-me`、`grill-with-docs`、brainstorming 以及其他以确认为目的的工作流必须显式使用 UI，而不是拆成多轮对话提问。
 
 如果本地服务器或浏览器无法启动，回退到调用方工作流的普通文本格式。
 
@@ -49,9 +51,16 @@ description: '将 Agent 工作流中的两个及以上独立问题渲染为本�
 
 7. 如果还需要更多独立问题，用相同的 `sessionId` 再次调用 `ask`，并将 `basedOnRound` 设为返回的轮次号。不再需要更多问题时，运行 `complete` 结束会话。
 
+首轮会打开浏览器；同一 Session 的后续轮次复用持久服务器、稳定 URL 和已打开的页面，页面会自动检测并切换到新 Round。如果用户关掉了页面，加一次 `--open` 重新打开。
+
 仅在浏览器打开已由外部管理、或无头/CI 环境无浏览器可打开时使用 `--no-open`。仅在需要固定本地端口时使用 `--port <number>`。使用自定义数据目录 `--data-dir` 时，该会话的所有后续命令（`resume` / `status` / `complete` / `stop`）必须携带同一个 `--data-dir`，否则会静默读写默认目录。
 
-**问题文本**：每个答案带一个 `text` 字段（选择题最大 2000 字符；文本题受该题 `maxLength` 约束），含义由题型决定——文本题的 `text` 就是答案本身；选择题勾选"其他"时 `text` 是自定义答案（计为一个选择），未勾选时是补充说明（不参与校验）。例如 grilling 产出的选项不完全准确时，用户可在补充说明中纠正。构造 QuestionSet 时无需设置，`text` 由用户在表单中填写并随答案一起返回。
+**问题文本**：每个答案带 `text` 与 `supplementaryText` 两个文本字段。
+
+- `text`（选择题最大 2000 字符；文本题受该题 `maxLength` 约束）：文本题的 `text` 就是答案本身；选择题勾选"其他"时 `text` 是自定义答案（计为一个选择），未勾选时不影响选择计数。
+- `supplementaryText`：与主答案分离的可选补充说明，所有题型都有，上限 2000 字符，不改变已选答案。例如 grilling 产出的选项不完全准确时，用户可在这里补充纠正。
+
+构造 QuestionSet 时无需设置，两个字段都由用户在表单中填写并随答案一起返回。
 
 **最小完整示例**（3 个问题，含推荐答案）：
 
@@ -130,7 +139,7 @@ ask-ui-session: <sessionId>
    node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs complete --session <sessionId>
    ```
 
-6. 🔴 **运行 `stop` 前**：确认该数据目录没有其他进行中的 Ask UI 会话（本次对话没有创建过其他未完成会话）；无法确认时跳过本步，残留进程不影响已提交的数据。确认后运行（使用自定义数据目录时追加 `--data-dir`）：
+6. 🔴 **运行 `stop` 前**：确认该数据目录没有其他进行中的 Ask UI 会话（本次对话没有创建过其他未完成会话）；无法确认时跳过本步，残留进程不影响已提交的数据。直连 `ask` 与 `create` 都复用持久服务器，任务结束（`complete` 之后）同样需要清理。确认后运行（使用自定义数据目录时追加 `--data-dir`）：
 
    ```text
    node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs stop
@@ -156,7 +165,7 @@ ask-ui-session: <sessionId>
 | 端口被占用 | 用 `--port <number>` 指定可用端口 | 改用 `create` 分离模式 |
 | CI / 无头环境无浏览器 | 直连 `ask` + `--no-open`（无人值守，此时允许后台运行并等待其 stdout），或 `create` 分离模式 + 显式 `--data-dir` | 回退到纯文本格式 |
 | `ask` 进程长时间无响应 | 终止进程，用 `complete` 清理脏 Session，重新启动 | 改用 `create` 分离模式 |
-| `stop` 返回 `no-server-info`（直连 `ask` 模式） | 正常现象：直连服务器不落盘 `server.json`，随 `ask` 进程退出自动关闭，无需清理 | 若确为 `create`/`serve` 分离服务器，按 stderr 提示核对 `server.json` 与 pid |
+| `stop` 返回 `no-server-info` | 该数据目录没有正在运行的服务器（可能已被清理或从未启动） | 若怀疑进程残留，按 stderr 提示核对 `server.json` 与 pid |
 | `stop` 报错无法终止服务器 | 重跑 `stop`，核对 stderr 错误信息中的 pid | 按 pid 手动终止进程；会话已完成，如实告知用户即可，不阻塞主流程 |
 
 ## 反例与禁止操作
@@ -169,7 +178,7 @@ ask-ui-session: <sessionId>
 | 在 CI / 无头环境不设 `--data-dir` | 自动化流水线 | 显式指定 `--data-dir`，默认临时目录可能在 CI 重启后丢失 |
 | 多个任务混用同一个 `sessionId` | 并行处理多个独立任务 | 一个任务对应一个 session，不同任务用不同 `sessionId` |
 | `ask` 阻塞期间发起新的 `ask` / `create` | 当前轮次尚未提交 | 等当前轮次提交返回后再操作下一轮 |
-| 分离模式会话结束后放任服务器残留 | 分离会话已 `complete` | 确认同一数据目录无进行中会话后运行 `stop` 清理（`complete` 不终止进程） |
+| 会话结束后放任服务器残留 | 直连或分离会话已 `complete` | 确认同一数据目录无进行中会话后运行 `stop` 清理（`complete` 不终止进程） |
 
 ## 可选的主动唤醒
 
@@ -184,7 +193,7 @@ Ask UI 支持 Claude Code 和 Codex App Server 的可选唤醒元数据。将其
 ## 常用命令
 
 ```text
-node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs ask --input <questions.json>
+node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs ask --input <questions.json> [--open]
 node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs create --input <questions.json>
 node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs status --session <sessionId>
 node <ASK_UI_SKILL_DIR>/scripts/ask-ui.mjs serve

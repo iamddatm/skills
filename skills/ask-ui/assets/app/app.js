@@ -2,6 +2,7 @@ const app = document.querySelector('#app');
 const toast = document.querySelector('#toast');
 
 const OTHER_OPTION_ID = '__other__';
+const SUPPLEMENTARY_TEXT_MAX_LENGTH = 2000;
 const THEME_STORAGE_KEY = 'ask-ui-theme';
 const sessionId = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1) || '');
 const token = new URLSearchParams(location.search).get('token') || '';
@@ -67,12 +68,14 @@ function defaultAnswer(question) {
       questionId: question.id,
       selectedOptionIds: [],
       text: question.recommendedDraft || '',
+      supplementaryText: '',
     };
   }
   return {
     questionId: question.id,
     selectedOptionIds: [...(question.recommendedOptionIds || [])],
     text: '',
+    supplementaryText: '',
   };
 }
 
@@ -87,7 +90,7 @@ function answersForRound(round) {
 function answerFor(questionId) {
   let answer = draftAnswers.find((item) => item.questionId === questionId);
   if (!answer) {
-    answer = { questionId, selectedOptionIds: [], text: '' };
+    answer = { questionId, selectedOptionIds: [], text: '', supplementaryText: '' };
     draftAnswers.push(answer);
   }
   return answer;
@@ -324,11 +327,14 @@ function renderQuestion(question, index, editable, submittedAnswers) {
     if (question.type === 'text') {
       renderTextQuestion(body, question, answer, true);
     } else {
-      // 先渲染选项列表、再渲染文本框，勾选回调通过持有对象拿到刷新函数
+      // 先渲染选项列表、再渲染“其他”输入框，勾选回调通过持有对象拿到刷新函数
       const sharedInput = {};
       renderChoiceQuestion(body, question, answer, true, sharedInput);
-      sharedInput.refresh = renderChoiceText(body, question, answer);
+      if (question.allowOther) {
+        sharedInput.refresh = renderChoiceText(body, question, answer);
+      }
     }
+    renderSupplementaryInput(body, question, answer);
   } else {
     body.append(element('div', 'history-answer', displayAnswer(question, answer)));
     renderCommentReadonly(body, question, answer);
@@ -340,25 +346,21 @@ function renderQuestion(question, index, editable, submittedAnswers) {
   return card;
 }
 
-// 选择题唯一的文本框：勾选“其他”时它是其他答案，未勾选时是补充说明，
-// 都写入同一个 text 字段，勾选切换只改变内容的解释
+// 选择题勾选“其他”后的自定义答案输入，内容写入 text；
+// 未勾选“其他”时隐藏，避免与独立的补充说明输入混淆
 function renderChoiceText(container, question, answer) {
   const wrapper = element('div', 'notes-wrapper');
-  const label = element('label', 'notes-label');
+  const label = element('label', 'notes-label', '其他答案');
   label.setAttribute('for', `notes-${question.id}`);
   const textarea = document.createElement('textarea');
   textarea.className = 'notes-input';
   textarea.id = `notes-${question.id}`;
   textarea.rows = 2;
   textarea.maxLength = 2000;
+  textarea.placeholder = '选项都不合适？在这里填写你的答案';
   textarea.value = answer.text || '';
-  const isOtherMode = () => answer.selectedOptionIds.includes(OTHER_OPTION_ID);
   const refresh = () => {
-    const otherMode = isOtherMode();
-    label.textContent = otherMode ? '其他答案' : '补充说明';
-    textarea.placeholder = otherMode
-      ? '选项都不合适？在这里填写你的答案'
-      : '对这个问题有补充或修正？（选填）';
+    wrapper.hidden = !answer.selectedOptionIds.includes(OTHER_OPTION_ID);
   };
   textarea.addEventListener('input', () => {
     answer.text = textarea.value;
@@ -370,11 +372,115 @@ function renderChoiceText(container, question, answer) {
   return refresh;
 }
 
-// 只读回显：选择题未勾“其他”时，text 是补充说明，单独展示
+// 每道题的独立补充说明：不改变已选答案，单独写入 supplementaryText
+function renderSupplementaryInput(container, question, answer) {
+  const field = element('div', 'supplement-field');
+  const trigger = element('button', 'supplement-trigger');
+  const triggerIcon = element('span', 'supplement-trigger-icon', '+');
+  const triggerText = element('span', 'supplement-trigger-text');
+  const panel = element('div', 'supplement-panel');
+  const heading = element('div', 'supplement-heading');
+  const inputId = `supplement-${question.id}`;
+  const helperId = `${inputId}-helper`;
+  const panelId = `${inputId}-panel`;
+  const label = element('label', 'supplement-label', '补充说明');
+  const optional = element('span', 'supplement-optional', '选填');
+  const counter = element('span', 'supplement-counter');
+  const helper = element(
+    'p',
+    'supplement-helper',
+    '可补充限制条件、背景或偏好，不会改变上方已选答案。',
+  );
+  const input = document.createElement('textarea');
+
+  trigger.type = 'button';
+  trigger.setAttribute('aria-controls', panelId);
+  trigger.append(triggerIcon, triggerText);
+  panel.id = panelId;
+  label.htmlFor = inputId;
+  label.append(' ', optional);
+  input.id = inputId;
+  input.className = 'supplement-input';
+  input.rows = 2;
+  input.maxLength = SUPPLEMENTARY_TEXT_MAX_LENGTH;
+  input.placeholder = '例如：仅适用于首期版本，后续再扩展';
+  input.value = answer.supplementaryText || '';
+  input.setAttribute('aria-describedby', helperId);
+  helper.id = helperId;
+
+  const setExpanded = (expanded, focusInput = false) => {
+    trigger.setAttribute('aria-expanded', String(expanded));
+    trigger.classList.toggle('expanded', expanded);
+    trigger.classList.toggle('has-content', Boolean(answer.supplementaryText?.trim()));
+    triggerIcon.textContent = expanded ? '−' : '+';
+    triggerText.textContent = expanded ? '收起补充说明' : (
+      answer.supplementaryText?.trim() ? '编辑补充说明' : '添加补充说明'
+    );
+    panel.hidden = !expanded;
+    if (expanded && focusInput) input.focus();
+  };
+
+  const updateCounter = () => {
+    counter.textContent = `${input.value.length}/${input.maxLength}`;
+  };
+  input.addEventListener('input', () => {
+    answer.supplementaryText = input.value;
+    updateCounter();
+    setExpanded(true);
+    scheduleDraftSave();
+  });
+  trigger.addEventListener('click', () => {
+    const expanded = trigger.getAttribute('aria-expanded') === 'true';
+    setExpanded(!expanded, !expanded);
+  });
+  updateCounter();
+  heading.append(label, counter);
+  panel.append(heading, input, helper);
+  field.append(trigger, panel);
+  setExpanded(Boolean(answer.supplementaryText?.trim()));
+  container.append(field);
+}
+
+function showSubmissionConfirmation() {
+  document.querySelector('.submission-overlay')?.remove();
+
+  const overlay = element('div', 'submission-overlay');
+  const card = element('div', 'submission-confirmation');
+  const icon = element('span', 'submission-confirmation-icon', '✓');
+  const copy = element('div', 'submission-confirmation-copy');
+  const title = element('strong', 'submission-confirmation-title', '已提交给 Agent');
+  const message = element('p', 'submission-confirmation-message', '答案已安全保存，正在等待 Agent 回复。');
+  const countdown = element('span', 'submission-confirmation-countdown', '此提示将在 5 秒后关闭');
+  let remaining = 5;
+
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'assertive');
+  overlay.setAttribute('aria-atomic', 'true');
+  icon.setAttribute('aria-hidden', 'true');
+  copy.append(title, message, countdown);
+  card.append(icon, copy);
+  overlay.append(card);
+  document.body.append(overlay);
+
+  const interval = setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) countdown.textContent = `此提示将在 ${remaining} 秒后关闭`;
+  }, 1000);
+  setTimeout(() => {
+    clearInterval(interval);
+    overlay.classList.add('leaving');
+    setTimeout(() => overlay.remove(), 180);
+  }, 5000);
+}
+
+// 只读回显：主答案之外的补充说明（兼容旧数据里写在 text 中的补充）
 function renderCommentReadonly(container, question, answer) {
-  if (question.type === 'text') return;
-  if ((answer?.selectedOptionIds || []).includes(OTHER_OPTION_ID)) return;
-  const text = (answer?.text || '').trim();
+  const supplement = (answer?.supplementaryText || '').trim();
+  const legacy = question.type !== 'text'
+    && !(answer?.selectedOptionIds || []).includes(OTHER_OPTION_ID)
+    ? (answer?.text || '').trim()
+    : '';
+  const text = supplement || legacy;
   if (!text) return;
   const wrapper = element('div', 'notes-readonly');
   wrapper.append(element('span', 'notes-label', '补充说明：'));
@@ -422,7 +528,7 @@ async function submitRound(round, submitButton) {
         }),
       },
     );
-    showToast('本轮答案已提交');
+    showSubmissionConfirmation();
     await loadBundle(true);
   } catch (error) {
     showToast(error.message);
